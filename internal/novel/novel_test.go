@@ -49,6 +49,22 @@ func TestEncodingsFallback(t *testing.T) {
 	}
 }
 
+func TestLines(t *testing.T) {
+	for _, text := range []string{
+		"第一章\n\n內容\n",
+		"第一章\r\n\r\n內容\r\n",
+		"第一章\r\r內容\r",
+		"第一章\r\n\r內容\n",
+	} {
+		if got := Lines(text, false); !slices.Equal(got, []string{"第一章", "", "內容", ""}) {
+			t.Errorf("Lines(%q, false) = %q", text, got)
+		}
+		if got := Lines(text, true); !slices.Equal(got, []string{"第一章", "內容"}) {
+			t.Errorf("Lines(%q, true) = %q", text, got)
+		}
+	}
+}
+
 func TestSplit(t *testing.T) {
 	lines := Lines("序\r\n\n第一章 A\na1\n\n第二章 B（不是標題）\n第2章 C\nc1\nx第三章", true)
 	m, err := NewMatcher([]string{"第.*章", `第\d+章`}, []string{"不是標題"})

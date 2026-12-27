@@ -31,18 +31,25 @@ func (c Chapter) Content(limit int) string {
 	return strings.Join(lines, "\n")
 }
 
-// Lines splits text into lines, trimming CR and optionally dropping blank ones.
+// Lines splits text at LF, CRLF or CR, optionally dropping blank lines.
 func Lines(text string, removeEmpty bool) []string {
-	raw := strings.Split(text, "\n")
-	out := raw[:0]
-	for _, l := range raw {
-		l = strings.TrimRight(l, "\r")
-		if removeEmpty && strings.TrimSpace(l) == "" {
-			continue
+	n := max(strings.Count(text, "\n"), strings.Count(text, "\r"))
+	out := make([]string, 0, n+1)
+	for {
+		line, rest, more := strings.Cut(text, "\n")
+		if more {
+			line = strings.TrimSuffix(line, "\r") // CRLF is a single line break.
 		}
-		out = append(out, l)
+		for part := range strings.SplitSeq(line, "\r") {
+			if !removeEmpty || strings.TrimSpace(part) != "" {
+				out = append(out, part)
+			}
+		}
+		if !more {
+			return out
+		}
+		text = rest
 	}
-	return out
 }
 
 // Matcher decides which lines are chapter titles.
